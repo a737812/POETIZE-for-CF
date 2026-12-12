@@ -1,16 +1,22 @@
-# Cloudflare Worker：SSG 静态站
+# Cloudflare Worker：SSG 静态站（前端）
 name = "lwsnb-ssg"
 compatibility_date = "2026-09-01"
 
-# custom domain 必须写在 [assets] 之前，否则会被 TOML 解析进 assets 表。
-# www.lwsnb.eu.cc 的 DNS 走 saas.sin.fan 的 CDN 链路，
-# 首次部署时 wrangler 会报 code 100117（域名已有外部 DNS 记录）。
-# 这属于已知告警：代码已经上传成功，只是绑定这一步失败，不影响站点。
-routes = [
-  { pattern = "www.lwsnb.eu.cc", custom_domain = true }
-]
+# ── 这里故意不写 routes ──
+#
+# www.lwsnb.eu.cc 的 DNS 走 saas.sin.fan 的 CDN 链路（手工 CNAME），
+# 域名到 Worker 的绑定已经存在且持久保存在 Cloudflare 侧。
+#
+# 如果在这里写 custom_domain，wrangler 每次部署都会尝试重建绑定，
+# 报 code 100117「Hostname already has externally managed DNS records」，
+# CI 就会红 —— 而代码其实早已上传成功，属于假失败。
+#
+# 去掉 routes 后：部署只上传代码，绑定沿用现有配置，CI 干净通过。
+# 需要改绑定时，去 Cloudflare 面板或单独用 wrangler 命令处理。
 
-# 关掉 workers.dev 和 preview URL，避免多出一个重复入口
+# 关掉 workers.dev 和 preview URL：
+# 打开会多出 lwsnb-ssg.<account>.workers.dev 这个入口，
+# 和正式域名提供完全相同的页面 —— 是重复收录的来源之一。
 workers_dev = false
 preview_urls = false
 
