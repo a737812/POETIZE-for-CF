@@ -196,15 +196,26 @@ async function main() {
              * 静态 HTML 里就只有占位符 —— 爬虫和首屏都看不到封面。
              * 实测远程封面（走 api 域名）比本地封面慢，更容易踩到。
              */
-            const coverBox = document.querySelector('.article-image')
-            const coverImg = coverBox ? coverBox.querySelector('img') : null
-            const coverReady = !coverBox
-              || (coverImg && coverImg.complete && coverImg.naturalWidth > 0)
+            /**
+             * 页面里所有 el-image 是否都已把占位符换成真实 <img>。
+             *
+             * 不只文章封面 —— 首页/侧栏的「推荐文章」缩略图、
+             * 列表页的卡片封面都是 el-image，都会先出占位符。
+             * 逐个检查，只要还有一个停在 placeholder 就继续等。
+             */
+            const imageBoxes = document.querySelectorAll('.el-image')
+            let imageReady = true
+            imageBoxes.forEach((box) => {
+              if (!imageReady) return
+              if (box.querySelector('.el-image__placeholder')) { imageReady = false; return }
+              const img = box.querySelector('img')
+              if (img && (!img.complete || img.naturalWidth === 0)) imageReady = false
+            })
             return {
               textLen: (app?.innerText || '').replace(/\s+/g, ' ').trim().length,
               hasTitle: !!document.querySelector('.article-title'),
               hasPosts: !!document.querySelector('.recent-post-item'),
-              coverReady
+              coverReady: imageReady
             }
           })
         } catch (e) {
@@ -219,10 +230,10 @@ async function main() {
         } else if (route === '/') {
           // 首页骨架文字本身就 >150，光看 textLen 会在文章数据回来前
           // 就 break，导致静态 HTML 里没有文章卡片（实测 CI 构建就这样）。
-          // 必须等 .recent-post-item 真正出现。
-          if (st.hasPosts) break
+          // 必须等 .recent-post-item 真正出现，且图片全部就绪。
+          if (st.hasPosts && st.coverReady) break
         } else {
-          if (st.textLen > 150) break
+          if (st.textLen > 150 && st.coverReady) break
         }
       }
       const len = textLen
