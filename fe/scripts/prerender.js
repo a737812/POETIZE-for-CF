@@ -219,8 +219,12 @@ async function main() {
             }
           })
         } catch (e) {
-          // evaluate 仍超时：当作内容已就绪，用 DOM 快照兜底
-          st = { textLen: 9999, hasTitle: true, hasPosts: true }
+          // evaluate 仍超时：当作内容已就绪，用 DOM 快照兜底。
+          // 注意必须同步更新 textLen —— 之前这里只设 st 就 break，
+          // 下面的 textLen = st.textLen 被跳过，len 还是上一轮的值（常为 0），
+          // 把已经渲染好的页面误判成失败。
+          st = { textLen: 9999, hasTitle: true, hasPosts: true, coverReady: true }
+          textLen = st.textLen
           break
         }
         textLen = st.textLen

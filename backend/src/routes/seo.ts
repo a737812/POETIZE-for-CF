@@ -25,6 +25,8 @@ seo.get('/sitemap.xml', async (c) => {
     ['/favorite', '0.6', 'monthly'],
     ['/love', '0.6', 'monthly'],
     ['/message', '0.6', 'weekly'],
+    ['/friend', '0.6', 'monthly'],
+    ['/travel', '0.5', 'monthly'],
     ['/about', '0.5', 'monthly']
   ] as const
 
@@ -112,7 +114,7 @@ seo.get('/rss.xml', async (c) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>谢谢の博客</title>
+    <title>洛神的博客</title>
     <link>${SITE}</link>
     <description>记录代码折腾与生活随笔</description>
     <language>zh-CN</language>

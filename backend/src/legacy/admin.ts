@@ -209,6 +209,9 @@ admin.post('/article/deleteArticle', deleteArticle)
 
 /** POST /article/listAdminArticle —— 后台文章列表（含草稿） */
 admin.post('/article/listAdminArticle', async (c) => {
+  // 后台列表含草稿全文，必须鉴权（save/delete 都有，这里之前漏了）
+  const denied = await requireWrite(c)
+  if (denied) return denied
   const b = await c.req.json<{ current?: number; size?: number; searchKey?: string }>().catch(() => ({} as { current?: number; size?: number; searchKey?: string }))
   const current = Math.max(1, Number(b.current) || 1)
   const size = Math.min(50, Math.max(1, Number(b.size) || 10))
@@ -237,6 +240,9 @@ admin.post('/article/listAdminArticle', async (c) => {
 
 /** GET /admin/article/getArticleById?id=N —— 编辑页取完整文章（含正文、分类标签 id） */
 admin.get('/admin/article/getArticleById', async (c) => {
+  // 精确路由先于 isAdminPath 兜底命中，兜底鉴权对它无效，必须显式加
+  const denied = await requireWrite(c)
+  if (denied) return denied
   const id = Number(c.req.query('id'))
   if (!Number.isFinite(id)) return legacyErr('id 非法', 400)
 
@@ -264,9 +270,17 @@ admin.get('/admin/article/getArticleById', async (c) => {
 })
 
 /** POST /admin/article/boss/list —— 站长看全部 */
-admin.post('/admin/article/boss/list', async (c) => listAdminPosts(c))
+admin.post('/admin/article/boss/list', async (c) => {
+  const denied = await requireWrite(c)
+  if (denied) return denied
+  return listAdminPosts(c)
+})
 /** POST /admin/article/user/list —— 普通管理员看自己的（本项目不区分，同 boss） */
-admin.post('/admin/article/user/list', async (c) => listAdminPosts(c))
+admin.post('/admin/article/user/list', async (c) => {
+  const denied = await requireWrite(c)
+  if (denied) return denied
+  return listAdminPosts(c)
+})
 
 /** GET /admin/article/changeArticleStatus —— 显隐/推荐开关 */
 /**

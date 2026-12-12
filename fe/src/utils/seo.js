@@ -48,8 +48,8 @@ const STATIC_PAGES = {
   '/message':     { name: '留言',   desc: '留下点什么' },
   '/about':       { name: '关于',   desc: '关于本站与作者' },
   '/friend':      { name: '友链',   desc: '友情链接' },
-  '/letter':      { name: '信件',   desc: '' },
-  '/user':        { name: '个人中心', desc: '' }
+  '/letter':      { name: '信件',   desc: '写给本站的信' },
+  '/user':        { name: '个人中心', desc: '登录与账号设置' }
 }
 
 /** 设置或更新 <meta> */
@@ -128,9 +128,19 @@ function setJsonLd(id, data) {
     el.id = id
     document.head.appendChild(el)
   }
+  /**
+   * 每个独立实体都补 @context。
+   *
+   * 之前只在数组分支的 @graph 外层加了 @context，单对象（面包屑、
+   * CollectionPage、ProfilePage、BlogPosting、ld-blog）序列化后是裸对象，
+   * 客户端路由切换时会写出缺 @context 的 JSON-LD，
+   * Google 富媒体测试会报 Missing @context。
+   */
+  const CTX = 'https://schema.org'
+  const withCtx = (obj) => (obj && !obj['@context'] ? { '@context': CTX, ...obj } : obj)
   const payload = Array.isArray(data)
-    ? { '@context': 'https://schema.org', '@graph': data }
-    : data
+    ? { '@context': CTX, '@graph': data.map(withCtx) }
+    : withCtx(data)
   el.textContent = JSON.stringify(payload)
 }
 

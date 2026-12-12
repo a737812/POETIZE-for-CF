@@ -321,6 +321,23 @@
       window.removeEventListener("scroll", this.onScrollPage);
     },
     watch: {
+      /**
+       * /article/:id 是同一个组件实例复用的 —— 从文章 A 点进文章 B 时
+       * created 不会重跑，id 还是旧值，正文/SEO/订阅状态全停留在上一篇。
+       * 这里监听路由参数变化，重新拉数据。
+       */
+      '$route.params.id': function (newId) {
+        if (!newId || newId === this.id) return
+        this.id = newId
+        this.article = {}
+        this.articleContentHtml = ''
+        this.subscribe = false
+        this.tips = ''
+        // 滚动到顶部，和正常打开文章的行为一致
+        window.scrollTo && window.scrollTo(0, 0)
+        this.getArticle(localStorage.getItem('article_password_' + newId))
+        this.showSubscribeTip()
+      }
     },
     methods: {
       /**

@@ -139,7 +139,11 @@ CREATE TABLE poem_treehole (
   avatar      TEXT NOT NULL DEFAULT '',
   message     TEXT NOT NULL DEFAULT '',
   create_time TEXT NOT NULL DEFAULT '',
-  deleted     INTEGER NOT NULL DEFAULT 0
+  deleted     INTEGER NOT NULL DEFAULT 0,
+  -- 代码里 modules.ts 的树洞发布/删除/归属判断都要用这一列。
+  -- 线上库已通过迁移补过，但建库脚本之前漏写，clone 后全新部署会
+  -- 报 no such column: user_id。这里补齐，保证从零建库可用。
+  user_id     INTEGER NOT NULL DEFAULT 0
 );
 
 -- poem_weiyan
@@ -241,3 +245,50 @@ CREATE INDEX idx_posts_draft_date ON posts(draft, date DESC);
 CREATE INDEX idx_posts_slug ON posts(slug);
 CREATE INDEX idx_posts_top  ON posts(top DESC);
 CREATE INDEX idx_uploads_b2_key ON uploads(b2_key);
+
+-- ============================================================
+-- 下面四张表线上库已有，但早期 schema.sql 漏写。
+-- 从零建库时缺它们会导致审计 / 限流 / 邮件验证码 / 友链报
+-- "no such table"。这里按线上实际结构补齐。
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS email_codes (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  email       TEXT NOT NULL,
+  code        TEXT NOT NULL,
+  purpose     TEXT NOT NULL DEFAULT 'register',
+  attempts    INTEGER NOT NULL DEFAULT 0,
+  used        INTEGER NOT NULL DEFAULT 0,
+  expires_at  TEXT NOT NULL,
+  created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS poem_friend (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL DEFAULT '',
+  introduction TEXT NOT NULL DEFAULT '',
+  cover TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL DEFAULT '',
+  status INTEGER NOT NULL DEFAULT 0,   -- 0 待审核 1 已通过 2 已拒绝
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER NOT NULL DEFAULT 0,
+  create_time TEXT NOT NULL DEFAULT '',
+  deleted INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS rate_limit (
+  k TEXT PRIMARY KEY,
+  n INTEGER NOT NULL DEFAULT 0,
+  reset_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL DEFAULT 0,
+  username TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL DEFAULT '',
+  target TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  ip TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT ''
+);

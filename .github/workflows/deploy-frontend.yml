@@ -53,7 +53,7 @@ jobs:
         # build 里已包含 gen-seo（同步 sitemap）和 prerender（预渲染）
         run: NODE_OPTIONS=--openssl-legacy-provider npm run build
         env:
-          # 预渲染要跑 14 个路由，默认超时可能不够
+          # 预渲染要跑 16 个页面（10 固定 + 6 文章），默认超时可能不够
           PUPPETEER_SKIP_DOWNLOAD: 'false'
 
       - name: Verify prerender output
@@ -67,10 +67,12 @@ jobs:
               echo "  ✗ $f 缺失"
             fi
           done
-          # 至少要有 5 个文章页
+          # 文章页数量校验：当前至少 6 篇。
+          # 不用写死具体数字（文章会增减），但低于 3 篇基本可以判定
+          # 是 API 拉取失败或预渲染没跑完，不应该部署空壳上去。
           N=$(ls dist/article/*.html 2>/dev/null | wc -l)
           echo "  文章页: $N 个"
-          if [ "$N" -lt 1 ]; then echo "预渲染失败：没有生成文章页"; exit 1; fi
+          if [ "$N" -lt 3 ]; then echo "预渲染失败：文章页只有 $N 个，疑似 API 异常"; exit 1; fi
 
       # 部署到 Worker（assets 模式），绑定 www.lwsnb.eu.cc 自定义域名。
       # 注意：不要部署到 Pages 项目 poetize-official ——

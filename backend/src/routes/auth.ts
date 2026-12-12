@@ -101,9 +101,18 @@ r.put('/password', async (c) => {
   const sid = rawSessionToken(c)
   if (!sid) return unauthorized()
   const me = await c.env.DB
-    .prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?1`)
-    .bind(await sha256(sid))
+    .prepare(
+      `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = ?1 AND s.expires_at > ?2 AND u.disabled = 0`
+    )
+    .bind(await sha256(sid), new Date().toISOString())
     .first<UserRow>()
+  /**
+   * 必须同时校验 session 过期与用户禁用状态。
+   * 之前只按 token_hash 查，过期的旧 sid 或被禁用用户的 sid
+   * 仍能改密码 —— 改完还会踢掉其它会话只留这一条，
+   * 等于拿一条废弃凭证就能接管账号。
+   */
   if (!me) return unauthorized()
 
   const { oldPassword, newPassword } = await c.req.json<{ oldPassword?: string; newPassword?: string }>().catch(() => ({} as { oldPassword?: string; newPassword?: string }))

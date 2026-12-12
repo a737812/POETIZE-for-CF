@@ -10,6 +10,8 @@
 [![Repo Size](https://img.shields.io/github/repo-size/lws666/POETIZE-for-CF?label=Repo%20Size)](https://github.com/lws666/POETIZE-for-CF)
 
 > ⭐ **如果这个项目对你有帮助，点个 Star 支持一下～**
+>
+> 📖 **完整文档：https://docs.lwsnb.eu.cc** — 部署指南、接口文档、安全说明、快速开始
 
 基于开源项目 [POETIZE](https://poetize.cn) 二次开发的**动态博客系统**。前端保留官方 Vue 2.6 原版，后端用 **Cloudflare Workers + D1** 完全重写，替换掉原本需要独立服务器的 Java SpringBoot + MySQL。
 
@@ -32,6 +34,7 @@
 
 ### 📍 快速导航
 
+- 📖 [完整文档站](https://docs.lwsnb.eu.cc)
 - 🚀 [在线演示](#-在线演示)
 - ✨ [功能特性](#-功能特性)
 - 🏗️ [架构说明](#%EF%B8%8F-架构说明)
@@ -51,7 +54,7 @@
 | 服务 | 地址 |
 |---|---|
 | 博客前端 | https://www.lwsnb.eu.cc |
-| 文档站 | https://docs.lwsnb.eu.cc |
+| 文档站 | [docs.lwsnb.eu.cc](https://docs.lwsnb.eu.cc) |
 | 后端 API | https://api.lwsnb.eu.cc |
 | 代码仓库 | https://github.com/lws666/POETIZE-for-CF |
 
