@@ -180,16 +180,31 @@ async function main() {
        */
       const needTitle = route.startsWith('/article/')
       let textLen = 0
-      for (let i = 0; i < 40; i++) {
+      // 40 轮 × 500ms = 20s。远程封面（走 api 域名）偶发较慢，
+      // 放宽到 60 轮 = 30s，避免因为图片没加载完就落盘。
+      for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 500))
         let st
         try {
           st = await page.evaluate(() => {
             const app = document.getElementById('app')
+            /**
+             * 封面图是否已经真正插进 DOM。
+             *
+             * el-image 组件先渲染 el-image__placeholder，等图片解码完成
+             * 才替换成 el-image__inner <img>。如果在这之前落盘，
+             * 静态 HTML 里就只有占位符 —— 爬虫和首屏都看不到封面。
+             * 实测远程封面（走 api 域名）比本地封面慢，更容易踩到。
+             */
+            const coverBox = document.querySelector('.article-image')
+            const coverImg = coverBox ? coverBox.querySelector('img') : null
+            const coverReady = !coverBox
+              || (coverImg && coverImg.complete && coverImg.naturalWidth > 0)
             return {
               textLen: (app?.innerText || '').replace(/\s+/g, ' ').trim().length,
               hasTitle: !!document.querySelector('.article-title'),
-              hasPosts: !!document.querySelector('.recent-post-item')
+              hasPosts: !!document.querySelector('.recent-post-item'),
+              coverReady
             }
           })
         } catch (e) {
@@ -199,7 +214,8 @@ async function main() {
         }
         textLen = st.textLen
         if (needTitle) {
-          if (st.hasTitle && st.textLen > 500) break
+          // 文字够了还不够，封面也得加载完，否则静态 HTML 里是占位符
+          if (st.hasTitle && st.textLen > 500 && st.coverReady) break
         } else if (route === '/') {
           // 首页骨架文字本身就 >150，光看 textLen 会在文章数据回来前
           // 就 break，导致静态 HTML 里没有文章卡片（实测 CI 构建就这样）。
