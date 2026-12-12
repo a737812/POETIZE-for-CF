@@ -1,0 +1,15 @@
+{
+  "name": "poetize-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "prebuild": "node scripts/sync-docs.mjs",
+    "sync": "node scripts/sync-docs.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

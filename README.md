@@ -51,6 +51,7 @@
 | 服务 | 地址 |
 |---|---|
 | 博客前端 | https://www.lwsnb.eu.cc |
+| 文档站 | https://docs.lwsnb.eu.cc |
 | 后端 API | https://api.lwsnb.eu.cc |
 | 代码仓库 | https://github.com/lws666/POETIZE-for-CF |
 
@@ -200,16 +201,23 @@ POETIZE-for-CF/
 │   ├── schema.sql              数据库结构（17 张表）
 │   └── wrangler.toml
 │
-├── docs/                       文档
+├── docs/                       文档源文件（唯一来源）
 │   ├── API.md                  接口文档
 │   ├── DEPLOY.md               部署指南
 │   ├── SECURITY.md             安全审查记录
 │   ├── MAIL.md                 邮件服务配置
 │   └── ASSETS.md               图片资源优化
 │
+├── docs-site/                  文档站（VitePress）
+│   ├── .vitepress/config.mjs   站点配置、导航、搜索
+│   ├── scripts/sync-docs.mjs   从 docs/ 同步页面
+│   ├── guide/                  指南页（构建时生成）
+│   └── reference/              参考页（构建时生成）
+│
 └── .github/workflows/          CI/CD
     ├── deploy-backend.yml      改动 backend/** 时触发
-    └── deploy-frontend.yml     改动 fe/** 时触发
+    ├── deploy-frontend.yml     改动 fe/** 时触发
+    └── deploy-docs.yml         改动 docs-site/** 或 docs/*.md 时触发
 ```
 
 ---
@@ -331,6 +339,7 @@ CLOUDFLARE_ACCOUNT_ID
 |---|---|---|
 | `backend/**` | `deploy-backend.yml` | 类型检查 → 部署 Worker |
 | `fe/**` | `deploy-frontend.yml` | 装 Chromium → 构建 → 预渲染 → 部署 Worker |
+| `docs-site/**` / `docs/*.md` | `deploy-docs.yml` | 同步文档 → VitePress 构建 → 部署 Worker |
 
 两条工作流用 `paths` 隔离，互不干扰。
 
