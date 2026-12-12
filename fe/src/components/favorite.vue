@@ -95,7 +95,8 @@
 
         <!-- 友人帐 -->
         <div v-show="card === 3" class="my-animation-hideToShow">
-          <friend></friend>
+          <!-- 友人帐：只显示「添加友链」表单，列表在 /friend 页 -->
+          <friend mode="form"></friend>
         </div>
       </div>
     </div>

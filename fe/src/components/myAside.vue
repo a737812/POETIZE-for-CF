@@ -4,7 +4,7 @@
       <!-- 网站信息 -->
       <div v-if="!$common.mobile()" class="card-content1 shadow-box background-opacity">
         <el-avatar style="margin-top: 20px" class="user-avatar" :size="120" :src="webInfo.avatar"></el-avatar>
-        <div class="web-name">{{webInfo.webName}}</div>
+        <div class="web-name">{{ authorName }}</div>
         <div class="web-info">
           <div class="blog-info-box">
             <span>文章</span>
@@ -203,6 +203,22 @@
     computed: {
       webInfo() {
         return this.$store.state.webInfo;
+      },
+      /**
+       * 作者卡片显示的名字。
+       *
+       * 优先读 site_config 的 author 字段（后台「网站设置」里的站长昵称），
+       * 没配置时回退到 webName（站点名）。
+       *
+       * 为什么不直接把 webName 改掉：webName 是**站点名**，
+       * 页头标题、版权声明、关于页、关于页对话都用它，
+       * 改成作者名语义就不对了（"洛神是指运行在...域名上的网站"）。
+       */
+      authorName() {
+        const w = this.$store.state.webInfo || {};
+        const a = this.$store.state.sysConfig || {};
+        const name = w.author || a['author'] || a['webAuthor'] || '';
+        return String(name).trim() || w.webName || '';
       },
       sortInfo() {
         return this.$store.getters.navigationBar;

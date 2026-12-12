@@ -59,7 +59,7 @@ const routes = [
     }, {
       path: "/friend",
       name: "friend",
-      component: () => import('../components/friend')
+      component: () => import('../components/friendPage')
     }, {
       path: "/letter",
       name: "letter",

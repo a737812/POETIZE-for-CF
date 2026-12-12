@@ -881,6 +881,13 @@
     height: 120px;
   }
 
+  /**
+   * 波浪
+   *
+   * 两张波浪图是纯白 PNG，不受 --background 影响。
+   * 暗色模式下用 filter 压暗，亮度由 --waveBrightness 控制
+   * （默认 1 原样，暗色模式设为 0.22）。
+   */
   #bannerWave1 {
     height: 84px;
     background: var(--bannerWave1);
@@ -889,6 +896,8 @@
     bottom: 0;
     z-index: 10;
     animation: gradientBG 120s linear infinite;
+    filter: brightness(var(--waveBrightness, 1));
+    transition: filter .3s ease;
   }
 
   #bannerWave2 {
@@ -899,6 +908,8 @@
     bottom: 0;
     z-index: 5;
     animation: gradientBG 120s linear infinite;
+    filter: brightness(var(--waveBrightness, 1));
+    transition: filter .3s ease;
   }
 
   .love-content {

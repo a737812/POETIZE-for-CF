@@ -279,7 +279,7 @@
   const proButton = () => import( "./common/proButton");
   const videoPlayer = () => import( "./common/videoPlayer");
   import MarkdownIt from 'markdown-it';
-  import { setArticleSchema, setArticleMeta } from '../utils/seo';
+  import { setArticleSchema, setArticleMeta, setArticleBreadcrumb, SITE } from '../utils/seo';
 
   export default {
     components: {
@@ -311,24 +311,7 @@
       if (!this.$common.isEmpty(this.id)) {
         this.getArticle(localStorage.getItem("article_password_" + this.id));
 
-        /**
-         * 文章订阅提示 —— 已改为 $message 轻提示。
-         *
-         * 原来用 $notify + duration:0（永不自动关闭），
-         * 实测点 × 后：
-         *   localStorage 标记写进去了，但通知 DOM 依然 display:flex 留着
-         *   刷新页面又出现，用户以为"点不掉"
-         *
-         * 换成 5 秒自动消失的轻提示，不拦截操作，也不留残留。
-         */
-        if ('0' !== localStorage.getItem('showSubscribe')) {
-          this.$message({
-            message: '点击文章下方小手，可订阅或取消订阅该专栏',
-            type: 'success',
-            duration: 5000,
-            onClose: () => localStorage.setItem('showSubscribe', '0')
-          })
-        }
+        this.showSubscribeTip()
       }
     },
     mounted() {
@@ -340,11 +323,58 @@
     watch: {
     },
     methods: {
+      /**
+       * 文章订阅提示 —— 纯 DOM 实现，不用 Element 的 $message。
+       *
+       * 为什么不用 $message：
+       *   实测 duration: 5000 不生效 —— 提示会一直挂在页面上十几秒不消失，
+       *   而且会同时弹出两条（created 触发两次时相互干扰）。
+       *   Element 的 Message 是单例，多个实例共用一个计时器，容易被覆盖。
+       *
+       * 自己插一个 div，4 秒后移除，行为完全可控。
+       */
+      showSubscribeTip() {
+        if ('0' === localStorage.getItem('showSubscribe')) return
+
+        // 防止重复
+        if (document.getElementById('subscribe-tip')) return
+
+        const tip = document.createElement('div')
+        tip.id = 'subscribe-tip'
+        tip.textContent = '点击文章下方小手，可订阅或取消订阅该专栏'
+        document.body.appendChild(tip)
+
+        // 画完一帧再加 class，保证 transition 生效
+        requestAnimationFrame(() => tip.classList.add('show'))
+
+        // 4 秒后淡出并移除
+        setTimeout(() => {
+          tip.classList.remove('show')
+          setTimeout(() => {
+            tip.remove()
+            localStorage.setItem('showSubscribe', '0')
+          }, 400)
+        }, 4000)
+      },
+
       subscribeLabel() {
         if (this.$common.isEmpty(this.$store.state.currentUser)) {
           this.$message({
             message: "请先登录！",
             type: "error"
+          });
+          return;
+        }
+
+        /**
+         * 订阅是按「标签（专栏）」维度的，文章没有标签就没有订阅目标。
+         * 之前直接把空 labelId 发出去，后端返回「缺少 labelId」，
+         * 用户看到的是莫名其妙的报错。这里提前拦下来给出可读提示。
+         */
+        if (this.$common.isEmpty(this.article.labelId) || this.$common.isEmpty(this.article.label.labelName)) {
+          this.$message({
+            message: "这篇文章还没有归入任何专栏，暂不支持订阅",
+            type: "warning"
           });
           return;
         }
@@ -532,21 +562,47 @@
                */
               try {
                 const a = this.article;
+                /**
+                 * 封面绝对化必须用正式域名，不能用 location.origin：
+                 * 预渲染时页面跑在 127.0.0.1:4399，拼出来是本地地址，
+                 * 写进 og:image 和结构化数据后分享与索引全错。
+                 */
                 const cover = a.articleCover
-                  ? (a.articleCover.startsWith('http') ? a.articleCover : location.origin + a.articleCover)
+                  ? (a.articleCover.startsWith('http') ? a.articleCover : SITE + a.articleCover)
                   : '';
                 setArticleMeta({
                   title: a.articleTitle,
                   desc: a.articleExcerpt || '',
                   cover
                 });
+                /**
+                 * 正文纯文本字数。Google 把 wordCount 当内容深度信号，
+                 * 中文按字符算比按空格分词更接近真实长度。
+                 */
+                const plain = String(a.articleContent || '')
+                  .replace(/```[\s\S]*?```/g, '')
+                  .replace(/[#>*`\-\[\]()!|]/g, '')
+                  .replace(/\s+/g, '')
+                const words = plain.length
                 setArticleSchema({
                   title: a.articleTitle,
                   desc: a.articleExcerpt || '',
                   cover,
                   date: a.createTime,
                   updated: a.updateTime,
-                  author: (this.$store.state.webInfo || {}).author
+                  author: (this.$store.state.webInfo || {}).author,
+                  section: (a.sort && a.sort.sortName) || '',
+                  keywords: a.label && a.label.labelName ? [a.label.labelName] : [],
+                  commentCount: typeof a.commentCount === 'number' ? a.commentCount : undefined,
+                  wordCount: words || undefined
+                });
+                // 面包屑：首页 > 文章 > 分类 >（标签）> 文章标题
+                setArticleBreadcrumb({
+                  title: a.articleTitle,
+                  sortId: a.sortId,
+                  sortName: (a.sort && a.sort.sortName) || '',
+                  labelId: a.labelId,
+                  labelName: (a.label && a.label.labelName) || ''
                 });
               } catch (e) { /* SEO 失败不影响正文 */ }
               /**
@@ -565,6 +621,36 @@
               const md = new MarkdownIt({breaks: true}).use(require('markdown-it-multimd-table'));
               this.articleContentHtml = md.render(this.article.articleContent);
               this.$nextTick(() => {
+                /**
+                 * 图片 alt 补全。
+                 *
+                 * Element 的 el-image 渲染出的 <img> 不带 alt，
+                 * markdown 里没写 alt 的图片也是空的。
+                 * Bing 会报「缺少图像的 Alt 属性」，这里兜底：
+                 * 有 alt 的保留，空的用文章标题填，至少描述得出来源。
+                 */
+                const fillAlt = (root) => {
+                  if (!root) return
+                  root.querySelectorAll('img').forEach((img) => {
+                    if (!img.getAttribute('alt')) {
+                      img.setAttribute('alt', a.articleTitle)
+                    }
+                  })
+                }
+                fillAlt(document.querySelector('.article-image'))
+                fillAlt(document.querySelector('.entry-content'))
+                /**
+                 * el-image 的 <img> 是异步挂上的（等图片解码后才插入），
+                 * 上面这次同步补可能扑空，再补两轮兜住慢加载的封面。
+                 */
+                setTimeout(() => {
+                  fillAlt(document.querySelector('.article-image'))
+                  fillAlt(document.querySelector('.entry-content'))
+                }, 700)
+                setTimeout(() => {
+                  fillAlt(document.querySelector('.article-image'))
+                  fillAlt(document.querySelector('.entry-content'))
+                }, 1800)
                 this.$common.imgShow(".entry-content img");
                 this.highlight();
                 this.addId();

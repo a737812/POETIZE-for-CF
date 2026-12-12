@@ -2,7 +2,14 @@
   <div class="myFooter-wrap" v-show="showFooter">
     <div class="myFooter">
       <div class="footer-title">{{$store.state.webInfo.footer}}</div>
-      <div class="icp">本网站由 <a href="https://poetize.cn" target="_blank">POETIZE</a> 强力支持 <a href="http://beian.miit.gov.cn/" target="_blank">{{ $store.state.sysConfig.beian }}</a></div>
+      <!--
+        页脚只保留备案号（法规要求可点击跳转工信部）。
+        原来的「本网站由 POETIZE 强力支持」及外链已移除 ——
+        POETIZE 只是开源主题，不该在底部做第三方宣传。
+      -->
+      <div class="icp" v-if="$store.state.sysConfig.beian">
+        <a href="http://beian.miit.gov.cn/" target="_blank">{{ $store.state.sysConfig.beian }}</a>
+      </div>
     </div>
   </div>
 </template>

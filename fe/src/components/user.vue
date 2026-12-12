@@ -901,6 +901,51 @@
     user-select: none;
   }
 
+  /**
+   * 提升个人资料卡片可读性（浅色壁纸下原 70% 白遮罩对比度太低，
+   * 标签和内容会糊在一起）。只加深遮罩，不动布局/字号/配色。
+   * 用 :not 占位保持和原规则同等 specificity，写在后面覆盖。
+   */
+  .user-info .user-left {
+    background: rgba(255, 255, 255, 0.88) !important;
+  }
+
+  .user-info .user-content .el-input__inner,
+  .user-info .user-content .el-textarea__inner {
+    background: rgba(255, 255, 255, 0.5) !important;
+  }
+
+  /**
+   * 修复：个人资料页标签被内容框盖住。
+   *
+   * 结构是 .myCenter(flex, justify-content:center) 里并排放
+   * .user-title 和 .user-content，两者宽度都由内容决定。
+   * .user-title 宽度 = 最长标签"用户名："的宽度（约 64px），
+   * 字体稍宽（不同设备/字体回退）就会溢出，被右侧不透明输入框盖掉，
+   * 表现为"用户名："只剩"用户"、"手机号："只剩"手机"。
+   *
+   * 修法：标签固定宽度 + 不换行 + 不被 flex 压缩，
+   * 内容区可伸缩。任何字体下都不会互相盖住。
+   */
+  .user-info .myCenter {
+    justify-content: center;
+  }
+
+  .user-info .user-title {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-width: 5em;
+  }
+
+  .user-info .user-content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .user-info .user-content > div {
+    min-width: 0;
+  }
+
   @media screen and (max-width: 920px) {
     .user-info {
       width: 90%;
@@ -912,6 +957,122 @@
 
     .user-right {
       display: none;
+    }
+  }
+
+  /**
+   * 手机端：登录/注册卡片改成单栏切换。
+   *
+   * 原版是 750px 固定宽的经典左右翻转布局：
+   *   .sign-in-container / .sign-up-container 各占 50%，
+   *   .overlay-container（红色）占右 50%，靠 right-panel-active 翻转。
+   * 手机上卡片被压到视口宽（375 约 355px），登录表单只剩一半 ≈175px，
+   * 输入框和「用户协议」被挤扁，看着就是坏的。
+   *
+   * 改成窄屏单栏：表单占满整宽，用 display 切换登录/注册；
+   * 红色 overlay 变成卡片底部的一条切换入口，两个 panel 只显示当前对应的
+   * （登录态显示「没有帐号？去注册」，注册态显示「已有帐号？去登录」）。
+   * 桌面翻转逻辑完全不动。
+   */
+  @media screen and (max-width: 768px) {
+    .in-up {
+      width: calc(100vw - 40px);
+      min-height: 0;
+      margin: 10px auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 表单占满整宽，靠 display 切换，不用横向翻转 */
+    .form-container {
+      position: relative;
+      left: 0;
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+      transform: none !important;
+      display: none;
+    }
+
+    .sign-in-container,
+    .in-up.right-panel-active .sign-up-container {
+      display: block !important;
+      opacity: 1 !important;
+    }
+
+    /**
+     * 白色表单区必须撑满 .form-container 的 min-height。
+     *
+     * .form-container 有 min-height:360px，但内部 .myCenter 只有内容高度
+     * （实测 289px），底部会露出 71px 背景图 —— 视觉上就是登录区和
+     * 注册区之间「被隔开了一道缝」。
+     * 让内部容器 100% 高度即可填满。
+     */
+    .form-container > .myCenter {
+      height: 100%;
+      min-height: 360px;
+      justify-content: center;
+      background: var(--white);
+    }
+
+    .sign-up-container,
+    .in-up.right-panel-active .sign-in-container {
+      display: none !important;
+    }
+
+    /* 红色切换条：固定高度，避免 absolute 子面板导致高度塌陷 */
+    .overlay-container {
+      position: relative;
+      left: 0;
+      width: 100%;
+      height: 150px;
+      transform: none !important;
+    }
+
+    .overlay {
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform: none !important;
+    }
+
+    .overlay-panel {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform: none !important;
+      display: none !important;
+      justify-content: center;
+    }
+
+    /* 收紧切换条里 h1/p/button 的间距，避免 150px 高度被裁 */
+    .overlay-panel h1 {
+      margin: 0 !important;
+      font-size: 24px !important;
+    }
+
+    .overlay-panel p {
+      margin: 8px 0 12px !important;
+    }
+
+    .overlay-panel button {
+      padding: 8px 30px !important;
+      margin: 0 !important;
+    }
+
+    .overlay-right,
+    .in-up.right-panel-active .overlay-left {
+      display: flex !important;
+    }
+
+    .in-up.right-panel-active .overlay-right {
+      display: none !important;
+    }
+
+    .in-up a {
+      margin: 12px 0;
     }
   }
 </style>

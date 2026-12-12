@@ -195,16 +195,21 @@ body {
         bottom: 0 !important;
     }
 
+    /**
+     * 手机端：气泡和模型用同一个偏移量，右缘对齐模型右缘。
+     *
+     * 之前贴 right:0 是为了防溢出（当时 frame 只左移 45px，气泡
+     * 跟着左移会从屏幕右边挤出去）。现在 frame 左移到 -110px，
+     * 气泡同样 -110px 后右缘落在 375-52.8≈322，和模型右缘重合，
+     * 宽度再大也不会溢出（375 实测 overflow 0）。
+     */
     #waifu-tips {
         max-width: 170px !important;
         font-size: 12px !important;
         padding: 8px 12px !important;
+        transform: translateX(-110px) !important;
     }
 
-    #waifu-tool {
-        transform: scale(.85);
-        transform-origin: bottom right;
-    }
 }
 
 /* 窄屏平板：略缩 */
@@ -215,11 +220,38 @@ body {
     }
 }
 
+/**
+ * 语录气泡：挪到看板娘正上方，不压模型。
+ *
+ * CDN 的 waifu.css 里是 position:absolute + margin:-30px 20px，
+ * 静态位置就落在容器顶部，再上移 30px，正好糊在模型脑袋上。
+ *
+ * 而且 waifu.css 是在 app.css 之后加载的，同为 #waifu-tips 的
+ * id 选择器、特异性相同，后加载者胜出 —— 所以下面这些属性
+ * 必须带 !important，否则全部被 CDN 覆盖（实测之前那条
+ * animation:unset 就没生效，气泡还在跑 shake 动画）。
+ *
+ * 用 bottom: calc(100% + 12px) 锚在容器上沿之上：
+ *   - 容器 250x250，气泡整体落在模型外面，文字再长也是往上长
+ *   - 用 right:0 锚右缘而不是 left:0 锚左缘：手机端气泡限宽
+ *     170px（渲染后约 82px）比容器还宽，锚左缘会从屏幕右边
+ *     溢出去，锚右缘则始终收在容器内侧
+ */
 #waifu-tips {
-    border: unset;
-    animation: unset;
-    width: 200px;
-    min-height: 60px;
+    position: absolute !important;
+    top: auto !important;
+    bottom: calc(100% + 12px) !important;
+    left: auto !important;
+    right: 0 !important;
+    margin: 0 !important;
+    width: 250px !important;
+    min-height: 60px !important;
+    border: unset !important;
+    animation: unset !important;
+    text-align: center;
+
+    /* 和 #live2d-frame 的 translateX(-80px) 保持一致，气泡才会正对模型 */
+    transform: translateX(-80px);
 }
 
 #waifu-tool {
@@ -353,5 +385,215 @@ body {
 @media screen and (max-width: 400px) {
     .el-dialog {
         width: 90% !important;
+    }
+}
+
+
+/* ── 文章订阅提示条（纯 DOM，见 article.vue 的 showSubscribeTip）── */
+#subscribe-tip {
+    position: fixed;
+    top: 84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-12px);
+    z-index: 2001;
+    padding: 10px 20px;
+    border-radius: 6px;
+    background: var(--themeBackground);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .12);
+    opacity: 0;
+    transition: opacity .35s, transform .35s;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+#subscribe-tip.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+@media screen and (max-width: 768px) {
+    #subscribe-tip {
+        font-size: 12px;
+        padding: 8px 14px;
+        white-space: normal;
+        max-width: 88vw;
+        text-align: center;
+    }
+}
+
+
+/**
+ * 看板娘工具栏的悬停说明
+ *
+ * 原按钮只有图标没有文字，用户不知道点下去会发生什么。
+ * 用 ::after + data-tip 做自定义标签 —— 比原生 title 快（无延迟），
+ * 也能在触屏上通过 :active 短暂显示。
+ */
+#waifu-tool span[data-tip] {
+    position: relative;
+}
+
+#waifu-tool span[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    right: 28px;
+    top: 50%;
+    transform: translateY(-50%) translateX(4px);
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .78);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+}
+
+#waifu-tool span[data-tip]:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+}
+
+
+/**
+ * 看板娘工具栏：改成常驻可见、可点。
+ *
+ * CDN 的 waifu.css 原规则：
+ *   #waifu-tool { opacity: 0; right: -10px; top: 70px }
+ *   #waifu:hover #waifu-tool { opacity: 1 }
+ *
+ * 问题：工具栏在 right: -10px，跑到 #waifu 容器外面。
+ * 鼠标移过去时 #waifu 的 hover 状态就丢了，工具栏立刻透明
+ * → 看起来「点不到」。
+ *
+ * 改成：
+ *   - 常驻 opacity: .55，鼠标悬停时变 1（始终可见可点）
+ *   - 加 pointer-events: auto 确保能点
+ *   - 贴着模型右缘放，不再固定贴容器右缘
+ *
+ * 贴模型的原因：模型 iframe 自己 translateX 左移了（桌面 -80px），
+ * 容器 #waifu 却没动。工具栏原来按 right:6px 贴在容器右缘，就等于
+ * 落在模型右缘外面 59px 处，看着是飘在屏幕边上、跟模型没关系。
+ *
+ * 容器内坐标算：模型右缘 = 容器宽 - 左移量
+ *   桌面  250 - 80  = 170 → left: 176px（留 6px 间隙）
+ *   平板  205 - 105 = 100 → left: 106px
+ *   手机  120 - 110 = 10  → left: 22px（留 12px，缩 .48 后约 6px）
+ * 用 left 而不是 right，是为了跟着容器的 scale 一起缩，
+ * 不用每个断点再除一次缩放比。
+ */
+#waifu-tool {
+    opacity: .55 !important;
+    left: 176px !important;
+    right: auto !important;
+    top: 8px !important;
+    bottom: auto !important;
+    z-index: 10;
+    pointer-events: auto !important;
+    transition: opacity .25s;
+}
+
+#waifu:hover #waifu-tool,
+#waifu-tool:hover {
+    opacity: 1 !important;
+}
+
+#waifu-tool span {
+    pointer-events: auto !important;
+    cursor: pointer;
+    display: block;
+    padding: 3px 0;
+    font-size: 15px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+
+#waifu-tool span:hover {
+    color: var(--themeBackground);
+    transform: scale(1.15);
+}
+
+/**
+ * 手机端工具栏位置
+ *
+ * 必须放在基础 #waifu-tool 规则之后：两边都是 !important、同 specificity，
+ * 后写的赢。之前写在文件上半部分的媒体查询里，被后面的基础规则
+ * left:176px 盖掉，375 档工具栏跑到屏幕右边缘外面（实测 x402 > 375）。
+ *
+ * 手机模型宽 120、左移 110 → 右缘落在容器内 10px，留 12px 间隙取 22px。
+ */
+@media screen and (max-width: 768px) {
+    #waifu-tool {
+        left: 22px !important;
+        transform: scale(.85);
+        transform-origin: bottom left;
+    }
+}
+
+
+/**
+ * 看板娘 iframe
+ *
+ * 模型现在跑在 iframe 里（见 live2d.js 的 renderModel）。
+ * CDN 的 waifu.css 里 #live2d / #live2dcanvas 的样式对 iframe 不适用，
+ * 这里显式给出尺寸，和原来 canvas 的显示尺寸保持一致。
+ */
+#waifu #live2d-frame {
+    width: 250px !important;
+    height: 250px !important;
+    border: 0 !important;
+    display: block !important;
+    background: transparent !important;
+    pointer-events: none;
+
+    /**
+     * 左移 45px 避开工具栏。
+     *
+     * 实测几何（1440 视口）：
+     *   容器 #waifu 左缘 1190，宽 250
+     *   模型像素几乎铺满 iframe，右缘到 1418
+     *   工具栏占 1419~1434（容器内 right:6px，宽 15）
+     *
+     * 右下角还有一个固定的设置齿轮 .toolButton（right:27px, bottom:27px），
+     * z-index 100 高于 #waifu 的 1，会直接盖在模型身上。只左移 45px 时
+     * 模型像素右缘仍然压进齿轮左缘 21px（820 档 25px），看着就是模型
+     * 和按键粘在一起。再推到 80px，各档实测间隙：
+     *   1920  → 约 14px
+     *   1440  → 约 14px
+     *   1024  → 约 14px
+     *   820   → 约 10px
+     *   375   → 约 14px（手机 scale .48）
+     *
+     * 手机/平板的 #waifu 有 scale，translate 会跟着一起缩放，
+     * 但缩放后剩余间距也跟着缩，820 档只剩 3px、375 档只剩 5px，
+     * 所以这两档在下面的媒体查询里单独加大偏移。
+     */
+    transform: translateX(-80px);
+}
+
+@media screen and (max-width: 768px) {
+    #waifu #live2d-frame {
+        width: 120px !important;
+        height: 120px !important;
+        /* scale(.48) 后 -80px 只剩 5px 余量，补到 -110px 约 20px */
+        transform: translateX(-110px);
+    }
+}
+
+@media screen and (min-width: 769px) and (max-width: 1100px) {
+    #waifu #live2d-frame {
+        width: 205px !important;
+        height: 205px !important;
+        /* scale(.82) 后 -80px 只剩 3px 余量，补到 -105px 约 20px */
+        transform: translateX(-105px);
+    }
+
+    /* 模型右缘 205-105=100，工具栏跟过去 */
+    #waifu-tool {
+        left: 106px !important;
     }
 }

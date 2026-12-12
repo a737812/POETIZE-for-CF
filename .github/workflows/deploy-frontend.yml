@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: fe/package-lock.json
 
@@ -60,7 +60,7 @@ jobs:
         # 冒烟检查：爬虫视角能否读到正文
         run: |
           echo "=== 预渲染产物检查 ==="
-          for f in dist/index.html dist/article/69.html dist/sort.html; do
+          for f in dist/index.html dist/sort.html dist/about.html; do
             if [ -f "$f" ]; then
               echo "  ✓ $f  $(wc -c < $f) 字节"
             else
@@ -72,11 +72,15 @@ jobs:
           echo "  文章页: $N 个"
           if [ "$N" -lt 1 ]; then echo "预渲染失败：没有生成文章页"; exit 1; fi
 
-      - name: Deploy to Cloudflare Pages
+      # 部署到 Worker（assets 模式），绑定 www.lwsnb.eu.cc 自定义域名。
+      # 注意：不要部署到 Pages 项目 poetize-official ——
+      # 那个项目现在整站 301 跳转到正式域名，用来消除重复收录，
+      # 重新部署会覆盖掉 _redirects，重复页问题会回来。
+      - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: fe
           packageManager: npm
-          command: pages deploy dist --project-name=poetize-official --branch=main
+          command: deploy --config wrangler.toml

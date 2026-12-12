@@ -6,7 +6,7 @@
       <div v-show="toolbar.visible || ($common.mobile() || mobile)"
            @mouseenter="hoverEnter = true"
            @mouseleave="hoverEnter = false"
-           :class="[{ enter: toolbar.enter }, { hoverEnter: (hoverEnter || this.$route.path === '/favorite' || this.$route.path === '/travel') && !toolbar.enter }]"
+           :class="[{ enter: toolbar.enter }, { hoverEnter: (hoverEnter || noBannerPages.includes(this.$route.path)) && !toolbar.enter }]"
            class="toolbar-content myBetween">
         <!-- 网站名称 -->
         <div class="toolbar-title">
@@ -174,7 +174,8 @@
     <!-- 图片预览 -->
     <div id="outerImg">
       <div id="innerImg" style="position:absolute">
-        <img id="bigImg" src=""/>
+        <!-- 不设空 src：空 src 会被浏览器解析成当前页 URL，产生一次无谓的 HTML 请求 -->
+        <img id="bigImg" alt=""/>
       </div>
     </div>
 
@@ -289,6 +290,12 @@
   export default {
     data() {
       return {
+        /**
+         * 这些页面没有顶部背景图（纯白底），导航栏默认是「白字 + 透明底」，
+         * 落在白页面上会完全看不见（实测 /friend、/sort 等页面导航栏消失）。
+         * 给这些路径强制加 hoverEnter（半透明黑底），文字才可见。
+         */
+        noBannerPages: ['/favorite', '/travel', '/friend', '/sort', '/weiYan', '/about', '/letter'],
         toolButton: false,
         hoverEnter: false,
         mouseAnimation: false,
@@ -317,6 +324,14 @@
         root.style.setProperty("--articleGreyFontColor", "#D4D4D4");
         root.style.setProperty("--commentContent", "#D4D4D4");
         root.style.setProperty("--favoriteBg", "#1e1e1e");
+        /**
+         * 波浪压暗。
+         *
+         * 波浪是纯白 PNG（bannerWave1/2.png），不受 --background 影响。
+         * 底图变深后白色波浪会显得刺眼，这里用 filter brightness 压暗。
+         * 0.22 是实测值：既保留波浪的层次，又不会比背景亮太多。
+         */
+        root.style.setProperty("--waveBrightness", "0.22");
       }
     },
     destroyed() {
@@ -497,6 +512,7 @@
           root.style.setProperty("--articleGreyFontColor", "#D4D4D4");
           root.style.setProperty("--commentContent", "#D4D4D4");
           root.style.setProperty("--favoriteBg", "#1e1e1e");
+          root.style.setProperty("--waveBrightness", "0.22");
         } else {
           root.style.setProperty("--background", "white");
           root.style.setProperty("--fontColor", "black");
@@ -506,6 +522,7 @@
           root.style.setProperty("--articleGreyFontColor", "#616161");
           root.style.setProperty("--commentContent", "#F7F9FE");
           root.style.setProperty("--favoriteBg", "#f7f9fe");
+          root.style.setProperty("--waveBrightness", "1");
         }
       },
       toTop() {
@@ -517,13 +534,21 @@
       onScrollPage() {
         this.scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
       },
+      /**
+       * 是否处于夜间时段（返回 true 时自动切暗色）。
+       *
+       * 方法名沿用官方的 isDaylight（名字反了，实际判断的是夜晚），
+       * 改名字会牵扯到 mounted 里的调用，保持原名减少改动面。
+       *
+       * 时段：20:00 – 06:00
+       *   原来官方是 23:00–07:00（h > 22 || h < 7），
+       *   也就是晚上十一点才变暗，天都黑透了页面还是白的。
+       *   现在 20 点就进暗色，早上 6 点后恢复亮色。
+       */
       isDaylight() {
-        let currDate = new Date();
-        if (currDate.getHours() > 22 || currDate.getHours() < 7) {
-          return true;
-        } else {
-          return false;
-        }
+        const h = new Date().getHours();
+        // 20,21,22,23 或 0,1,2,3,4,5
+        return h >= 20 || h < 6;
       },
       clickTocButton() {
         let display = $(".toc");

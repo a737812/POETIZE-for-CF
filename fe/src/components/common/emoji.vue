@@ -6,7 +6,7 @@
               v-for="(value, key, index) in emojiListURL"
               :key="index"
               @click="addEmoji(key)">
-          <img loading="lazy" class="emoji" :src="value" :title="key" width="24px" height="24px"/>
+          <img loading="lazy" class="emoji" :src="value" :title="key" :alt="key" width="24px" height="24px"/>
         </span>
       </div>
     </transition>

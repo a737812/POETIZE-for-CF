@@ -1,36 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <link rel="icon" href="./poetize.jpg" sizes="16x16">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title>谢谢の博客 · 记录折腾与生活</title>
-    <meta name="keywords" content="谢谢の博客,洛神,个人博客,技术博客,SvelteKit,Cloudflare,Java,Vue,前端,后端,独立开发,踩坑记录">
-    <meta name="description" content="谢谢の博客 —— 记录代码折腾与生活随笔。SvelteKit 重建、Cloudflare Workers、AI 工具实践，以及踩过的每一个坑。">
+    <title>洛神的博客 · 记录折腾与生活｜前端、后端与 Cloudflare 踩坑笔记</title>
+    <meta name="keywords" content="洛神的博客,洛神,个人博客,技术博客,SvelteKit,Cloudflare,Java,Vue,前端,后端,独立开发,踩坑记录">
+    <meta name="description" content="洛神的博客 —— 记录代码折腾与生活随笔。SvelteKit 重建、Cloudflare Workers、AI 工具实践，以及踩过的每一个坑。">
     <meta name="author" content="洛神">
     <meta name="theme-color" content="#5b8c85">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="谢谢の博客">
-    <meta property="og:title" content="谢谢の博客 · 记录折腾与生活">
+    <meta property="og:site_name" content="洛神的博客">
+    <meta property="og:title" content="洛神的博客 · 记录折腾与生活">
     <meta property="og:description" content="记录代码折腾与生活随笔。SvelteKit、Cloudflare、AI 工具实践，以及踩过的每一个坑。">
     <meta property="og:image" content="https://www.lwsnb.eu.cc/covers/scene-01.jpg">
     <meta property="og:locale" content="zh_CN">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="谢谢の博客">
+    <meta name="twitter:title" content="洛神的博客">
     <meta name="twitter:description" content="记录代码折腾与生活随笔">
     <meta name="twitter:image" content="https://www.lwsnb.eu.cc/covers/scene-01.jpg">
 
-    <!-- 结构化数据 -->
-    <script type="application/ld+json">
+    <!--
+      结构化数据占位。
+      id 必须和 utils/seo.js 里的 ld-blog 一致 ——
+      路由切换时模块会**原地替换**这份内容，而不是再追加一份。
+      不加 id 会出现两条 Blog schema（实测 JSON-LD 计数为 2）。
+      这里的初始值供爬虫在 JS 执行前读到，JS 跑起来后被覆盖。
+    -->
+    <script type="application/ld+json" id="ld-blog">
     {
       "@context": "https://schema.org",
       "@type": "Blog",
-      "name": "谢谢の博客",
+      "name": "洛神的博客",
       "author": { "@type": "Person", "name": "洛神" },
       "description": "记录代码折腾与生活随笔",
       "inLanguage": "zh-CN"
@@ -62,6 +68,8 @@
     </style>
 </head>
 <body>
+<!-- SEO 静态 h1：不依赖 JS，供搜索引擎/无脚本抓取读取；视觉隐藏不影响布局 -->
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0;">洛神的博客 · 记录代码折腾与生活</h1>
 <div id="app"></div>
 </body>
 <script>

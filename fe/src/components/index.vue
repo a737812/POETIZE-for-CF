@@ -18,7 +18,9 @@
         <printer :printerInfo="printerInfo">
           <template slot="paper" slot-scope="scope">
             <h3>
-              {{ scope.content }}<span class="cursor">|</span>
+              <span class="typewriter"
+                    :key="scope.content"
+                    :style="{'--n': (scope.content || '').length, '--tw-dur': ((scope.content || '').length * 200 + 6000) + 'ms', 'animationTimingFunction': 'steps(' + (scope.content || '').length + ',end)'}">{{ scope.content }}</span><span class="cursor">|</span>
             </h3>
           </template>
         </printer>
@@ -85,6 +87,9 @@
               </div>
             </div>
           </div>
+
+          <!-- 站点连通性监测（vps789 提供）—— 放在文章列表下方，不打断阅读节奏 -->
+          <pingMonitor></pingMonitor>
         </div>
       </div>
     </div>
@@ -158,6 +163,7 @@
   const sortArticle = () => import( "./common/sortArticle");
   const myFooter = () => import( "./common/myFooter");
   const myAside = () => import( "./myAside");
+  const pingMonitor = () => import( "./common/pingMonitor");
 
   export default {
     components: {
@@ -165,7 +171,8 @@
       articleList,
       sortArticle,
       myFooter,
-      myAside
+      myAside,
+      pingMonitor
     },
 
     data() {
@@ -464,6 +471,45 @@
     padding-right: 10px;
   }
 
+  /**
+   * 纯 CSS 打字机。
+   * 用 width 从 0 逐字增长到整行（steps(n)，n=字数），
+   * 容器背景会跟着文字一起变宽 —— 和原 JS 逐字 append 的视觉一致。
+   * 节奏：打字 n*100ms → 停顿 3000ms → 删除 n*100ms → 停顿 3000ms，
+   * 用一个 keyframes 的 4 段百分比表达，整段时长由 --tw-dur 传入。
+   */
+  .typewriter {
+    display: inline-block;
+    overflow: hidden;
+    white-space: nowrap;
+    vertical-align: bottom;
+    width: calc(var(--n) * 1em);
+    animation-name: typewriter-anim;
+    animation-duration: var(--tw-dur, 9400ms);
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes typewriter-anim {
+    0%   { width: 0; }
+    18%  { width: calc(var(--n) * 1em); }
+    50%  { width: calc(var(--n) * 1em); }
+    68%  { width: 0; }
+    100% { width: 0; }
+  }
+
+  /**
+   * 波浪
+   *
+   * 两张波浪图（bannerWave1/2.png）都是纯白色 PNG，
+   * 透明度 221 / 51。暗色模式下底图变深，白色波浪就显得刺眼。
+   *
+   * 因为它是位图不是 CSS 颜色，改 --background 不会影响它。
+   * 这里用 filter 在暗色模式把白色压暗：
+   *   brightness() 降亮度，让 255 的白变成灰
+   *
+   * 波浪的亮度由 CSS 变量 --waveBrightness 控制，
+   * 默认 1（原样），暗色模式由 changeColor() 设为 0.22。
+   */
   #bannerWave1 {
     height: 84px;
     background: var(--bannerWave1);
@@ -472,6 +518,8 @@
     bottom: 0;
     z-index: 10;
     animation: gradientBG 120s linear infinite;
+    filter: brightness(var(--waveBrightness, 1));
+    transition: filter .3s ease;
   }
 
   #bannerWave2 {
@@ -482,6 +530,8 @@
     bottom: 0;
     z-index: 5;
     animation: gradientBG 120s linear infinite;
+    filter: brightness(var(--waveBrightness, 1));
+    transition: filter .3s ease;
   }
 
   /* 光标 */

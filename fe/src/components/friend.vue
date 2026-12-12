@@ -2,8 +2,8 @@
   <div>
     <div class="friend-wrap">
       <div class="friend-main">
-        <!-- 添加友链 -->
-        <div @click="clickLetter()" class="form-wrap">
+        <!-- 添加友链（仅在 form / all 模式显示） -->
+        <div v-if="mode !== 'list'" @click="clickLetter()" class="form-wrap">
           <!-- 信封上面 -->
           <img class="before-img" :src="$store.state.sysConfig['webStaticResourcePrefix'] + 'assets/friendLetterTop.png'" style="width: 100%"/>
           <!-- 信 -->
@@ -53,6 +53,7 @@
           <img class="after-img" :src="$store.state.sysConfig['webStaticResourcePrefix'] + 'assets/friendLetterBottom.png'" style="width: 100%"/>
         </div>
 
+        <template v-if="mode !== 'list'">
         <div style="font-size: 20px;font-weight: bold;margin-top: 40px">🌸本站信息</div>
         <div>
           <blockquote>
@@ -71,7 +72,9 @@
             <div>申请之前请将本网站添加为您的友链哦🎟️🎟️🎟️</div>
           </blockquote>
         </div>
+        </template>
 
+        <template v-if="mode !== 'form'">
         <template v-if="friendList.hasOwnProperty('♥️青出于蓝')">
           <hr>
 
@@ -94,6 +97,7 @@
             <card :resourcePathList="value" @clickResourcePath="clickFriend" :key="index"></card>
           </template>
         </template>
+        </template>
       </div>
     </div>
   </div>
@@ -107,6 +111,18 @@
     components: {
       card,
       proButton
+    },
+    props: {
+      /**
+       * 显示模式：
+       *   'all'  表单 + 友链列表（默认，保持原行为）
+       *   'form' 只显示添加友链的表单（/favorite 友人帐用）
+       *   'list' 只显示已添加的友链（/friend 页用）
+       */
+      mode: {
+        type: String,
+        default: 'all'
+      }
     },
 
     data() {

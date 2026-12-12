@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>live2d</title>
+<style>
+html,body{margin:0;padding:0;overflow:hidden;background:transparent}
+canvas{display:block;width:100%;height:100%}
+/* 模型加载失败时的占位，避免空白 iframe 看起来像坏了 */
+#fallback{display:none;align-items:center;justify-content:center;height:100%;
+  color:rgba(255,255,255,.55);font-size:12px;font-family:sans-serif}
+</style>
+</head>
+<body>
+<canvas id="live2d" width="800" height="800"></canvas>
+<div id="fallback">看板娘暂时不可用</div>
+<script>
+/**
+ * Live2D 独立渲染页。
+ *
+ * 容错要点（实测踩过）：
+ *   loadlive2d() 内部异步加载模型，模型数据异常 / 无 WebGL 时会抛
+ *   "Invalid array length"，且异常发生在回调里，外层 try/catch 抓不到。
+ *   这个错误会连抛多次，把宿主页面主线程拖死（表现为整页白屏）。
+ *
+ * 所以这里：
+ *   1. 装 window.onerror / unhandledrejection，吞掉 Live2D 内部异常
+ *   2. 加载超时或出错就显示占位文字，不留空白
+ *   3. 错误绝不向上抛给父页面
+ */
+(function () {
+  var failed = false;
+  function fail() {
+    if (failed) return;
+    failed = true;
+    var c = document.getElementById('live2d');
+    var f = document.getElementById('fallback');
+    if (c) c.style.display = 'none';
+    if (f) f.style.display = 'flex';
+  }
+
+  // 吞掉 Live2D 内部所有异常，避免拖垮主线程
+  window.onerror = function () { fail(); return true; };
+  window.addEventListener('unhandledrejection', function (e) { e.preventDefault(); fail(); });
+
+  var q = new URLSearchParams(location.search);
+  var model = q.get('m') || '';
+  if (!model) return fail();
+
+  // 8 秒还没画出东西就当失败
+  var timer = setTimeout(fail, 8000);
+
+  var lib = document.createElement('script');
+  lib.src = q.get('lib') || 'https://cdn.jsdelivr.net/gh/stevenjoezhang/live2d-widget@latest/live2d.min.js';
+  lib.onload = function () {
+    try {
+      window.loadlive2d('live2d', model);
+      // 有 WebGL 上下文就算成功
+      var c = document.getElementById('live2d');
+      var gl = c && (c.getContext('webgl') || c.getContext('experimental-webgl'));
+      if (!gl) { clearTimeout(timer); return fail(); }
+      clearTimeout(timer);
+    } catch (e) { clearTimeout(timer); fail(); }
+  };
+  lib.onerror = function () { clearTimeout(timer); fail(); };
+  document.body.appendChild(lib);
+})();
+</script>
+</body>
+</html>

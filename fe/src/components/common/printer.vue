@@ -4,118 +4,31 @@
   </div>
 </template>
 <script>
+  /**
+   * 打字机 —— 纯 CSS 实现
+   *
+   * 原来这里用 setTimeout + setInterval 逐字 slice 文本，
+   * 每 100ms 加/减一个字，3s 停顿，无限循环。问题：
+   *   1. 定时器一直在跑，即使页面不可见
+   *   2. 静态 HTML 里只有空光标，禁用 JS / 爬虫读不到诗句
+   *
+   * 现在直接输出完整文本，逐字显现交给 index.vue 的 .typewriter
+   * CSS 动画（width + steps）。静态 HTML 里文字完整存在。
+   * 内容仍由父组件点击时动态换（这句诗必须走 JS fetch）。
+   */
   export default {
     props: {
-      //内容
-      printerInfo: {
-        type: String,
-        default: ""
-      },
-      //速度
-      duration: {
-        type: Number,
-        default: 100
-      },
-      //延迟
-      delay: {
-        type: Number,
-        default: 3000
-      },
-      working: {
-        type: Boolean,
-        default: true
-      },
-      once: {
-        type: Boolean,
-        default: false
-      }
+      printerInfo: { type: String, default: "" },
+      duration: { type: Number, default: 100 },
+      delay: { type: Number, default: 3000 },
+      working: { type: Boolean, default: true },
+      once: { type: Boolean, default: false }
     },
     data() {
-      return {
-        content: "",
-        cursor: 0,
-        timer: null,
-        timeout: null,
-        print: true
-      };
-    },
-    created() {
-      if (this.working) {
-        //this.work：引用函数
-        //this.work()：执行函数
-        this.start(this.work);
-      } else {
-        this.content = this.printerInfo
-      }
+      return { content: this.printerInfo }
     },
     watch: {
-      working(newVal) {
-        this.toBegin();
-      },
-      printerInfo(newVal) {
-        this.toBegin();
-      },
-      cursor(cursor) {
-        //slice(start,end)：不包含end
-        this.content = this.printerInfo.slice(0, cursor)
-      }
-    },
-    beforeDestroy() {
-      clearInterval(this.timer);
-    },
-    methods: {
-      /**
-       * 定时
-       */
-      start(work) {
-        //延迟
-        this.timeout = setTimeout(() => {
-          //速度
-          this.timer = setInterval(() => {
-            work();
-            if (this.cursor === 0 || (this.cursor === this.printerInfo.length && !this.once)) {
-              //此处为了延迟
-              clearInterval(this.timer);
-              this.start(this.work);
-            } else if (this.cursor === this.printerInfo.length && this.once) {
-              clearInterval(this.timer);
-            }
-          }, this.duration);
-        }, this.delay)
-      },
-      /**
-       * 逻辑
-       */
-      work() {
-        let cursor = this.cursor;
-        cursor += this.print ? 1 : -1;
-        if (this.print) {
-          if (cursor === this.printerInfo.length + 1) {
-            cursor -= 2;
-            this.print = !this.print;
-          }
-        } else {
-          if (cursor === -1) {
-            cursor += 2;
-            this.print = !this.print;
-          }
-        }
-        this.cursor = cursor;
-      },
-      toBegin() {
-        this.cursor = 0;
-        if (this.timeout !== null) {
-          clearTimeout(this.timeout);
-          if (this.timer !== null) {
-            clearInterval(this.timer);
-          }
-        }
-        if (this.working) {
-          this.start(this.work);
-        } else {
-          this.content = this.printerInfo;
-        }
-      }
+      printerInfo(newVal) { this.content = newVal }
     }
   };
 </script>

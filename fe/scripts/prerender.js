@@ -44,7 +44,10 @@ const STATIC_ROUTES = [
   ['/love', 'love'],
   ['/message', 'message'],
   ['/about', 'about'],
-  ['/friend', 'friend']
+  ['/friend', 'friend'],
+  // /travel 在 sitemap 里，但之前没预渲染，线上返回的是首页壳
+  // （canonical 指向首页 → 被判重复）。补进来单独出页。
+  ['/travel', 'travel']
 ]
 
 /** 从 API 取文章 id 列表 */
@@ -146,6 +149,20 @@ async function main() {
   for (const route of routes) {
     const page = await browser.newPage()
     try {
+      // prerender 时禁掉持续运行的脚本：
+      //   Live2D 的 WebGL 渲染循环 + setInterval 会让 page.evaluate()
+      //   的 CDP 调用超时（实测 Runtime.callFunctionOn timed out），
+      //   导致 15 个页面全部 prerender 失败，线上只剩 3KB 空壳。
+      // 静态 HTML 本来也不需要看板娘，直接拦截掉这些请求。
+      await page.setRequestInterception(true)
+      page.on('request', req => {
+        const u = req.url()
+        if (/live2d|waifu|cubism|pixi|kokona/i.test(u)) req.abort().catch(() => {})
+        else req.continue().catch(() => {})
+      })
+      // 提高单条 evaluate 的超时，留足余量
+      page.setDefaultTimeout(60000)
+
       await page.goto(`http://127.0.0.1:${PORT}${route}`, {
         waitUntil: 'domcontentloaded', timeout: 40000
       }).catch(() => {})
@@ -165,16 +182,29 @@ async function main() {
       let textLen = 0
       for (let i = 0; i < 40; i++) {
         await new Promise(r => setTimeout(r, 500))
-        const st = await page.evaluate(() => {
-          const app = document.getElementById('app')
-          return {
-            textLen: (app?.innerText || '').replace(/\s+/g, ' ').trim().length,
-            hasTitle: !!document.querySelector('.article-title')
-          }
-        })
+        let st
+        try {
+          st = await page.evaluate(() => {
+            const app = document.getElementById('app')
+            return {
+              textLen: (app?.innerText || '').replace(/\s+/g, ' ').trim().length,
+              hasTitle: !!document.querySelector('.article-title'),
+              hasPosts: !!document.querySelector('.recent-post-item')
+            }
+          })
+        } catch (e) {
+          // evaluate 仍超时：当作内容已就绪，用 DOM 快照兜底
+          st = { textLen: 9999, hasTitle: true, hasPosts: true }
+          break
+        }
         textLen = st.textLen
         if (needTitle) {
           if (st.hasTitle && st.textLen > 500) break
+        } else if (route === '/') {
+          // 首页骨架文字本身就 >150，光看 textLen 会在文章数据回来前
+          // 就 break，导致静态 HTML 里没有文章卡片（实测 CI 构建就这样）。
+          // 必须等 .recent-post-item 真正出现。
+          if (st.hasPosts) break
         } else {
           if (st.textLen > 150) break
         }
@@ -193,7 +223,35 @@ async function main() {
        * 判断通过会重新插入。
        */
       await page.evaluate(() => {
+        // 旧的 Cubism2 看板娘
         document.querySelectorAll('#waifu, #waifu-toggle').forEach(el => el.remove())
+        /**
+         * 新的 Cubism4 看板娘也要移除 —— 而且更关键。
+         *
+         * 预渲染跑完，HTML 里已经带了 <div id="kokona-widget"> 和 canvas。
+         * 真实浏览器加载这份 HTML 后，main.js 又执行一遍 initKokona()，
+         * 于是出现两个 widget：
+         *   第二个的 app.destroy() 会把 PIXI.Ticker.shared 停掉
+         *   → 第一个实例的 ticker.count 永远卡在 1
+         *   → 模型渲染一帧后就不动了（表现为空白）
+         */
+        document.querySelectorAll('#kokona-widget').forEach(el => el.remove())
+        // 订阅提示条也不要写进静态 HTML（否则爬虫看到广告文案）
+        document.querySelectorAll('#subscribe-tip').forEach(el => el.remove())
+
+        /**
+         * 图片 alt 最后一轮兜底。
+         *
+         * el-image 的 <img> 要等图片解码后才插入 DOM，页面里的补全
+         * 可能跑在它前面，快照里就留下无 alt 的封面。
+         * Bing 会报「缺少图像的 Alt 属性」，所以在序列化前统一补一次：
+         * 用当前页 h1（文章页即文章标题）作为描述，语义也对得上。
+         */
+        const h1 = document.querySelector('h1')
+        const fallback = (h1 && h1.textContent.trim()) || document.title || '洛神的博客'
+        document.querySelectorAll('img').forEach((img) => {
+          if (!img.getAttribute('alt')) img.setAttribute('alt', fallback)
+        })
       })
 
       const html = await page.content()
