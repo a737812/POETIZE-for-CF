@@ -1,11 +1,18 @@
+# Cloudflare Worker：SSG 静态站
 name = "lwsnb-ssg"
 compatibility_date = "2026-09-01"
 
-# 自定义域名：www.lwsnb.eu.cc
-# 必须放在 [assets] 之前，否则会被 TOML 解析进 assets 表
+# custom domain 必须写在 [assets] 之前，否则会被 TOML 解析进 assets 表。
+# www.lwsnb.eu.cc 的 DNS 走 saas.sin.fan 的 CDN 链路，
+# 首次部署时 wrangler 会报 code 100117（域名已有外部 DNS 记录）。
+# 这属于已知告警：代码已经上传成功，只是绑定这一步失败，不影响站点。
 routes = [
   { pattern = "www.lwsnb.eu.cc", custom_domain = true }
 ]
+
+# 关掉 workers.dev 和 preview URL，避免多出一个重复入口
+workers_dev = false
+preview_urls = false
 
 [assets]
 directory = "./dist"

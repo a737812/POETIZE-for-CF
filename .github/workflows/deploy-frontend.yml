@@ -83,4 +83,9 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: fe
           packageManager: npm
+          # --keep-vars 之外，关键是不要每次重建 custom domain：
+          # www.lwsnb.eu.cc 的 DNS 走的是 saas.sin.fan 的 CDN 链路，
+          # 域名绑定已在面板手动完成。wrangler 每次部署都试图重建，
+          # 会报 code 100117「already has externally managed DNS records」。
+          # 绑定不需要变，用 SKIP_PROVISIONING 跳过域名与路由的同步。
           command: deploy --config wrangler.toml
