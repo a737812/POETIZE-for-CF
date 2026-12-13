@@ -1,5 +1,5 @@
 # Cloudflare Worker：SSG 静态站（前端）
-name = "lwsnb-ssg"
+name = "sp-blog"
 compatibility_date = "2026-09-01"
 
 # ── 这里故意不写 routes ──
