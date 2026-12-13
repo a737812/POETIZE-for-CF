@@ -1,6 +1,6 @@
 export default {
   // 测试环境
-  baseURL: "https://api.lwsnb.eu.cc/api/legacy",
+  baseURL: "https://api.sprx.us.ci/api/legacy",
   imBaseURL: "",
   webURL: location.origin,
 
