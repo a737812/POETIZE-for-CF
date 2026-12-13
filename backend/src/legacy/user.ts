@@ -194,12 +194,24 @@ user.post('/regist', async (c) => {
    */
   const avatar = generateAvatar(username)
 
+  // 方案 A：空库里第一个完成注册的人自动成为站长。
+  // 官方注册接口本来只建普通用户，新人部署后没有任何管理员，进不了 /admin。
+  // 仅在 users 表为空时生效一次；之后注册的都是普通用户。
+  const count = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM users`).first<{ n: number }>()
+  const first = (count?.n ?? 0) === 0
+
   const res = await c.env.DB
     .prepare(
       `INSERT INTO users (username,password_hash,role,user_type,user_lv,email,phone_number,avatar,created_at,user_status)
-       VALUES (?1,?2,'read',2,1,?3,?4,?5,?6,1)`
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,1)`
     )
-    .bind(username, await hashPassword(plain), email, phone, avatar, nowIso())
+    .bind(
+      username, await hashPassword(plain),
+      first ? 'admin' : 'read',
+      first ? 0 : 2,
+      first ? 6 : 1,
+      email, phone, avatar, nowIso()
+    )
     .run()
 
   const id = Number(res.meta.last_row_id)

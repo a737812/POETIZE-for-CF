@@ -6,6 +6,25 @@
 
 ---
 
+## 〇、Fork 必改表（新人部署前逐项确认）
+
+本仓库的配置保留着原作者（lin）自己线上在用的真实值。**这些值不要从仓库里删掉或替换成占位符**——它们是他生产环境正常运行的配置。你 Fork / 克隆之后，需要在**你自己的副本**里按下面 6 项改成你自己的值，原样部署会连到他的 D1 / B2、被 CORS 拦截成白屏，或因域名不属于你而部署失败。
+
+| # | 文件 | 当前是 lin 的值 | 你在 Fork 里改成 | 不改的后果 |
+|---|---|---|---|---|
+| 1 | `backend/wrangler.toml` | `routes` 三条 `custom_domain`：`api.lwsnb.dpdns.org` / `api.lwsnb.eu.cc` / `img.lwsnb.eu.cc` | 删掉整个 `routes` 数组（域名去 Dashboard → Domains & Routes 手动绑定），或换成你自己的 api / img 域名 | 域名不在你的 Cloudflare 账号 → `wrangler deploy` 报错 |
+| 2 | `backend/wrangler.toml` | `database_id = "d894eec2-4dc8-473a-92ca-efe3c13261de"`（真实 ID） | 你自己的 D1 ID。走 CI 自动部署时改成 `<YOUR_D1_DATABASE_ID>` 并配 Secret `D1_DATABASE_ID`（CI 的 `sed` 只替换这个占位符） | 连到 lin 的库；或 CI 沿用他的 ID |
+| 3 | `backend/wrangler.toml` | `ALLOWED_ORIGINS` 只放行 `www.lwsnb.eu.cc` 和几个 pages.dev | 加上你的前端域名，如 `https://你的域名` | CORS 被拒 → 前端**白屏** |
+| 4 | `backend/wrangler.toml` | `B2_BUCKET = "Valaxy"`、`B2_PUBLIC_URL = "https://img.lwsnb.eu.cc"`、`B2_ENDPOINT` / `B2_REGION`（他的区域）、`MAIL_FROM = "lwsnb555555@gmail.com"`、`MAIL_FROM_NAME = "谢谢の博客"` | 换成你自己的桶名、图片域名、区域、已验证发件邮箱 | 图片 404 / 邮件从 lin 的邮箱发出 |
+| 5 | `fe/src/utils/constant.js` | `baseURL: "https://api.lwsnb.eu.cc/api/legacy"` | `https://你的-worker-域名/api/legacy` | 前端请求打到 lin 的 API |
+| 6 | `fe/src/utils/seo.js` | `SITE = 'https://www.lwsnb.eu.cc'` | `https://你的域名` | canonical / OG / JSON-LD 全指向 lin 的域名 |
+
+> [!NOTE]
+> 表里的「当前值」仅用于让你对照识别，描述的是仓库现状，不是让你改仓库本身。
+> 请在 Fork 出来的副本里改；上游仓库的这些值需要保持原样供 lin 自己部署。
+
+---
+
 ## 一、首次配置
 
 ### 1. Cloudflare API Token
@@ -385,3 +404,30 @@ cd fe && NODE_OPTIONS=--openssl-legacy-provider npm run build && npx wrangler de
 
 登录返回的 `sess_` 只能走第 2 种，且不能放 `Authorization` 头
 （那个位置只认 `blg_` token）。
+
+---
+
+## 九、创建站长账号（方案 B：D1 UPDATE 手动提权）
+
+方案 A（首个注册自动成站长）生效时，新库第一个账号已经是站长，通常不需要手动提权。
+但如果你的库里已经有普通用户（旧库迁移、第一个账号注册后需要换人），
+或没有采用方案 A，用下面的 SQL 把指定账号手动提为站长：
+
+```bash
+cd backend
+
+# 1. 先注册一个账号（前台注册页），然后查出现有用户
+npx wrangler d1 execute blog-db --remote --command "SELECT id, username, role, user_type FROM users"
+
+# 2. 把指定账号提为站长（把 '你的用户名' 换成上一步查到的 username）
+npx wrangler d1 execute blog-db --remote --command \
+  "UPDATE users SET role='admin', user_type=0, user_lv=6 WHERE username='你的用户名'"
+
+# 3. 重新登录：旧会话里缓存的角色不会自动刷新
+```
+
+> [!IMPORTANT]
+> 两套字段必须同步：`user_type=0`（站长）对应 `role='admin'`，
+> 后台权限判断同时读这两个字段。只改其中一个会出现前端显示是站长、接口仍报 403 的情况。
+> 这个方法对已有库也有效，适合补建站长或换人。
+
