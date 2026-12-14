@@ -1,14 +1,17 @@
 <template>
   <div class="myFooter-wrap" v-show="showFooter">
     <div class="myFooter">
-      <div class="footer-title">{{$store.state.webInfo.footer}}</div>
+      <div class="footer-title">© 2026 SourcePower Blog · 由 SourcePower 驱动</div>
       <!--
-        页脚只保留备案号（法规要求可点击跳转工信部）。
-        原来的「本网站由 POETIZE 强力支持」及外链已移除 ——
-        POETIZE 只是开源主题，不该在底部做第三方宣传。
+        底部只放组织与备案的身份链接（可点击文字，不暴露裸 URL）。
+        数字国度备案为本组织自建的虚构登记体系，非工信部备案。
       -->
-      <div class="icp" v-if="$store.state.sysConfig.beian">
-        <a href="http://beian.miit.gov.cn/" target="_blank">{{ $store.state.sysConfig.beian }}</a>
+      <div class="footer-links">
+        <a href="https://sprx.us.ci" target="_blank" rel="noopener">SourcePower</a>
+        <span class="sep">·</span>
+        <a href="https://search.sprx.us.ci" target="_blank" rel="noopener">源能搜索</a>
+        <span class="sep">·</span>
+        <a href="https://govt.kz.ci/c/DNS-2026-0002" target="_blank" rel="noopener">数字国度 DNS-2026-0002</a>
       </div>
     </div>
   </div>
@@ -16,17 +19,8 @@
 
 <script>
   export default {
-    props: {
-      showFooter: {
-        type: Boolean,
-        default: true
-      }
-    },
-    data() {
-      return {}
-    },
-    created() {
-    }
+    props: { showFooter: { type: Boolean, default: true } },
+    data() { return {} }
   }
 </script>
 
@@ -35,7 +29,6 @@
     user-select: none;
     animation: hideToShow 2s;
   }
-
   .myFooter {
     border-radius: 1.5rem 1.5rem 0 0;
     background: var(--gradientBG);
@@ -44,29 +37,27 @@
     background-size: 300% 300%;
     animation: gradientBG 10s ease infinite;
   }
-
   .footer-title {
-    padding-top: 10px;
-    font-size: 16px;
+    padding-top: 12px;
+    font-size: 14px;
+    letter-spacing: 0.02em;
   }
-
-  .icp, .icp a {
-    color: var(--maxGreyFont);
+  .footer-links {
+    padding: 8px 12px 14px;
     font-size: 13px;
+    line-height: 1.9;
   }
-
-  .icp {
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-
-  .icp a {
+  .footer-links a {
+    color: #6fa8ff;
     text-decoration: none;
-    transition: all 0.3s;
+    transition: color 0.2s ease;
   }
-
-  .icp a:hover {
-    color: var(--themeBackground);
+  .footer-links a:hover {
+    color: #a8c8ff;
+    text-decoration: underline;
   }
-
+  .footer-links .sep {
+    margin: 0 8px;
+    opacity: 0.5;
+  }
 </style>
