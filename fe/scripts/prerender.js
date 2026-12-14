@@ -21,7 +21,7 @@ const path = require('path')
 
 const ROOT = path.join(__dirname, '..', 'dist')
 const PORT = 4399
-const API = 'https://api.lwsnb.eu.cc'
+const API = 'https://api.sprx.us.ci'
 // 每页等多久让 Vue 完成数据请求与渲染
 const WAIT_MS = 5000
 
